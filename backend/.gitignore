@@ -1,0 +1,5 @@
+/.bin/
+/api
+.env
+.env.*
+!.env.example

@@ -1,0 +1,180 @@
+#!/usr/bin/env bun
+import { unlink } from 'node:fs/promises'
+import { networkInterfaces } from 'node:os'
+import { join } from 'node:path'
+import { parseArgs } from 'node:util'
+
+const { values, positionals } = parseArgs({
+  options: { local: { type: 'boolean' }, help: { type: 'boolean' } },
+  allowPositionals: true,
+})
+if (values.help || positionals.length > 1) {
+  console.log('Usage: ./replay [full|quick|move-in] [--local]')
+  process.exit(values.help ? 0 : 1)
+}
+
+function lanAddress() {
+  const addresses = Object.values(networkInterfaces()).flat()
+    .filter(({ family, internal }) => family === 'IPv4' && !internal)
+    .map(({ address }) => address)
+    .filter(ip => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip))
+  const host = process.env.LAN_IP ?? addresses[0]
+  if (!addresses.includes(host)) throw Error('Set LAN_IP to a private address on this host or use --local.')
+  return host
+}
+
+function freePort() {
+  const socket = Bun.listen({ hostname: '127.0.0.1', port: 0, socket: { data() {} } })
+  const port = socket.port
+  socket.stop()
+  return port
+}
+
+async function json(url, options) {
+  const response = await fetch(url, options)
+  if (!response.ok) throw Error(`${url} returned ${response.status}: ${await response.text()}`)
+  return response.json()
+}
+
+async function ingest(root, inputs, apiOrigin) {
+  const unit = `${apiOrigin}/api/properties/${inputs.propertyId}/units/${inputs.unitNumber}`
+  const tenancy = `${unit}/tenancies/${inputs.tenancyId}`
+  const currentUnit = await json(unit)
+  if (inputs.visit === 'move-in') {
+    if (currentUnit.inspectionStatus !== 'move_in_draft' || currentUnit.incomingTenancyId !== inputs.tenancyId) {
+      throw Error('Wrong incoming replay tenancy')
+    }
+  } else {
+    if (currentUnit.outgoingTenancyId !== inputs.tenancyId) throw Error('Wrong replay tenancy')
+    if ((await json(tenancy + '/move-in')).status !== 'final') throw Error('Missing final move-in')
+  }
+  const draft = await json(`${unit}/visits/${inputs.visit}`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: '{}',
+  })
+  if (draft.status !== 'draft' || draft.tenancyId !== inputs.tenancyId) throw Error('Expected a replay draft')
+
+  const visitUrl = `${tenancy}/${inputs.visit}`
+  const body = new FormData()
+  body.set('metadata', await Bun.file(join(root, inputs.metadata)).text())
+  body.set('file', Bun.file(join(root, inputs.video)), inputs.video)
+  const receipt = await json(visitUrl + '/recordings', { method: 'POST', body })
+  const saved = await json(visitUrl)
+  if (!saved.recordings.some(clip => clip.id === receipt.id)) throw Error('Recording missing from draft')
+  return { visitUrl, recordingId: receipt.id, recordingUrl: apiOrigin + receipt.url }
+}
+
+function shareApi(hostname, apiOrigin) {
+  return Bun.serve({
+    hostname, port: 0,
+    fetch(request) {
+      const { pathname, search } = new URL(request.url)
+      if (!pathname.startsWith('/api/')) return new Response(null, { status: 404 })
+      const headers = new Headers(request.headers)
+      headers.delete('host')
+      return fetch(apiOrigin + pathname + search, {
+        method: request.method, headers, body: request.body, redirect: 'manual', signal: request.signal,
+      })
+    },
+  })
+}
+
+process.chdir(import.meta.dir)
+const scenario = positionals[0] ?? 'full'
+if (!['quick', 'full', 'move-in'].includes(scenario)) {
+  console.error('Usage: ./replay [full|quick|move-in] [--local]')
+  process.exit(1)
+}
+const host = values.local ? '127.0.0.1' : lanAddress()
+if (!await Bun.file('frontend/node_modules/expo/bin/cli').exists()) {
+  throw Error('Install dependencies first with (cd frontend && bun install --frozen-lockfile)')
+}
+let root
+if (scenario === 'move-in') {
+  const python = 'ai/.venv/bin/python'
+  if (!await Bun.file(python).exists()) {
+    throw Error('Set up the Python environment first. See ai/README.md.')
+  }
+  const video = process.env.PATRY_MOVE_IN_VIDEO || 'dev-media/move-in/tour.mp4'
+  if (!await Bun.file(video).exists()) {
+    console.error(`Missing ${video}`)
+    process.exit(1)
+  }
+  root = (await Bun.$`${python} ai/prepare_move_in.py ${video}`.text()).trim()
+} else {
+  for (const file of ['tools/prepare.py', 'manifest.json', 'seed/properties.json', `media/${scenario}.mp4`]) {
+    if (!await Bun.file(join('dev-media/unit-210', file)).exists()) {
+      console.error(`Missing dev-media/unit-210/${file}. See README.md for the private replay pack.
+Run python3 -m zipfile -e /path/to/unit-210.zip dev-media`)
+      process.exit(1)
+    }
+  }
+  root = (await Bun.$`python3 dev-media/unit-210/tools/prepare.py ${scenario}`.text()).trim()
+}
+const inputs = await Bun.file(join(root, 'inputs.json')).json()
+if (inputs.visit === 'move-out' && process.env.PATRY_MOVE_OUT_VIDEO) {
+  const video = process.env.PATRY_MOVE_OUT_VIDEO
+  const metadata = await Bun.$`ai/.venv/bin/python -c "from ai.prepare_move_in import media_metadata; import json,sys; print(json.dumps(media_metadata(sys.argv[1])))" ${video}`.json()
+  await Bun.write(join(root, inputs.video), Bun.file(video))
+  await Bun.write(join(root, inputs.metadata), JSON.stringify(metadata))
+}
+const binary = join(root, 'api')
+await Bun.$`go build -o ${binary} ./cmd/api`.cwd('backend')
+const live = Boolean(process.env.EXPO_PUBLIC_LIVE_PROVIDER)
+const address = (live ? host : '127.0.0.1') + ':' + freePort()
+const tls = Boolean(process.env.PATRY_TLS_CERT || process.env.PATRY_TLS_KEY)
+const apiOrigin = (tls ? 'https://' : 'http://') + address
+const api = Bun.spawn([binary], {
+  env: { ...process.env, API_ADDR: address, DATA_DIR: join(root, inputs.dataDir) },
+  stderr: 'inherit',
+})
+let expo, proxy
+function stop() {
+  proxy?.stop(true)
+  expo?.kill()
+  api.kill()
+}
+process.once('SIGINT', stop)
+process.once('SIGTERM', stop)
+
+try {
+  await unlink(binary)
+  const deadline = Date.now() + 15000
+  while (!(await json(apiOrigin + '/api/status').catch(() => null))?.dataReady) {
+    if (api.exitCode !== null || Date.now() >= deadline) throw Error('Replay API failed to start')
+    await Bun.sleep(100)
+  }
+  const recording = await ingest(root, inputs, apiOrigin)
+  if (!values.local) {
+    console.warn('Use a trusted LAN. Other devices on this network can read and edit the replay.')
+    if (live && !tls) console.warn('Demo HTTP and WebSocket traffic is unencrypted. Use only synthetic data on a trusted network.')
+    if (!live) proxy = shareApi(host, apiOrigin)
+  }
+  const appOrigin = proxy ? `http://${host}:${proxy.port}` : apiOrigin
+  const port = freePort()
+  const session = {
+    scenario: inputs.scenario, webUrl: `http://127.0.0.1:${port}`, expoUrl: `exp://${host}:${port}`,
+    apiOrigin, ...recording,
+  }
+  const path = join(root, 'session.json')
+  await Bun.write(path, JSON.stringify(session, null, 2) + '\n')
+  console.log(`Imported ${inputs.scenario} walkthrough. Agent session: ${path}\nWeb: ${session.webUrl}`)
+  if (!values.local) console.log(`Expo Go: ${session.expoUrl}`)
+  const expoEnv = { ...process.env }
+  for (const key of ['PATRY_WORKER_TOKEN', 'PATRY_LIVE_CODE', 'PATRY_STREAM_PORT', 'PATRY_NOTES_PORT', 'GEMINI_API_KEY', 'GOOGLE_API_KEY', 'PATRY_TLS_CERT', 'PATRY_TLS_KEY']) {
+    delete expoEnv[key]
+  }
+  expo = Bun.spawn(['node', 'node_modules/expo/bin/cli', 'start', '--go',
+    values.local ? '--localhost' : '--lan', '--port', String(port)], {
+    cwd: 'frontend', stdio: ['inherit', 'inherit', 'inherit'],
+    env: {
+      ...expoEnv,
+      ...(process.env.PATRY_SAMPLE_INPUT === '1' ? { EXPO_PUBLIC_SAMPLE_INPUT: recording.recordingUrl } : {}),
+      ...(values.local ? { EXPO_OFFLINE: '1' } : {}),
+      REACT_NATIVE_PACKAGER_HOSTNAME: host,
+      EXPO_PUBLIC_API_ORIGIN: appOrigin,
+    },
+  })
+  process.exitCode = await Promise.race([expo.exited, api.exited])
+} finally {
+  stop()
+}

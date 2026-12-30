@@ -1,0 +1,17 @@
+{
+  "properties": {
+    "maple-court": {
+      "id": "maple-court",
+      "name": "Maple Court",
+      "units": {
+        "210": {
+          "unitNumber": "210",
+          "occupancy": "vacant",
+          "inspectionStatus": "move_out_pending",
+          "outgoingTenancyId": "T001",
+          "incomingTenancyId": null
+        }
+      }
+    }
+  }
+}

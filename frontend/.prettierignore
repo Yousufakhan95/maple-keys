@@ -1,0 +1,9 @@
+.expo
+.husky/_
+dist
+coverage
+android
+ios
+expo-env.d.ts
+
+public/pdfjs

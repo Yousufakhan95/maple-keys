@@ -1,0 +1,274 @@
+{
+  "id": "T001-move-in",
+  "tenancyId": "T001",
+  "type": "move-in",
+  "date": "2024-09-01",
+  "items": [
+    {
+      "id": 1,
+      "room": "Entrance",
+      "name": "Door and lock",
+      "ageAtMoveIn": "2 years",
+      "rating": 5,
+      "noteIds": [],
+      "photoIds": []
+    },
+    {
+      "id": 2,
+      "room": "Entrance",
+      "name": "Walls",
+      "ageAtMoveIn": "Painted before move-in",
+      "rating": 5,
+      "noteIds": [
+        "import-02"
+      ],
+      "photoIds": []
+    },
+    {
+      "id": 3,
+      "room": "Entrance",
+      "name": "Smoke alarm",
+      "ageAtMoveIn": "2 years",
+      "rating": 5,
+      "noteIds": [
+        "import-03"
+      ],
+      "photoIds": []
+    },
+    {
+      "id": 4,
+      "room": "Living room",
+      "name": "Flooring, laminate",
+      "ageAtMoveIn": "1 year",
+      "rating": 5,
+      "noteIds": [
+        "import-04"
+      ],
+      "photoIds": []
+    },
+    {
+      "id": 5,
+      "room": "Living room",
+      "name": "Walls",
+      "ageAtMoveIn": "Painted before move-in",
+      "rating": 5,
+      "noteIds": [
+        "import-05"
+      ],
+      "photoIds": []
+    },
+    {
+      "id": 6,
+      "room": "Living room",
+      "name": "Window and blinds",
+      "ageAtMoveIn": "3 years",
+      "rating": 4,
+      "noteIds": [],
+      "photoIds": []
+    },
+    {
+      "id": 7,
+      "room": "Living room",
+      "name": "Baseboard heater",
+      "ageAtMoveIn": "6 years",
+      "rating": 4,
+      "noteIds": [],
+      "photoIds": []
+    },
+    {
+      "id": 8,
+      "room": "Kitchen",
+      "name": "Countertop",
+      "ageAtMoveIn": "12 years",
+      "rating": 3,
+      "noteIds": [
+        "import-08"
+      ],
+      "photoIds": []
+    },
+    {
+      "id": 9,
+      "room": "Kitchen",
+      "name": "Cabinets",
+      "ageAtMoveIn": "12 years",
+      "rating": 4,
+      "noteIds": [],
+      "photoIds": []
+    },
+    {
+      "id": 10,
+      "room": "Kitchen",
+      "name": "Fridge and stove",
+      "ageAtMoveIn": "4 years",
+      "rating": 5,
+      "noteIds": [
+        "import-10"
+      ],
+      "photoIds": []
+    },
+    {
+      "id": 11,
+      "room": "Kitchen",
+      "name": "Tap",
+      "ageAtMoveIn": "12 years",
+      "rating": 4,
+      "noteIds": [],
+      "photoIds": []
+    },
+    {
+      "id": 12,
+      "room": "Kitchen",
+      "name": "Dishwasher",
+      "ageAtMoveIn": "8 years",
+      "rating": 2,
+      "noteIds": [
+        "import-12"
+      ],
+      "photoIds": []
+    },
+    {
+      "id": 13,
+      "room": "Kitchen",
+      "name": "Flooring, vinyl",
+      "ageAtMoveIn": "5 years",
+      "rating": 4,
+      "noteIds": [],
+      "photoIds": []
+    },
+    {
+      "id": 14,
+      "room": "Bathroom",
+      "name": "Bathtub and tiles",
+      "ageAtMoveIn": "10 years",
+      "rating": 4,
+      "noteIds": [],
+      "photoIds": []
+    },
+    {
+      "id": 15,
+      "room": "Bathroom",
+      "name": "Ceiling",
+      "ageAtMoveIn": "10 years",
+      "rating": 4,
+      "noteIds": [],
+      "photoIds": []
+    },
+    {
+      "id": 16,
+      "room": "Bathroom",
+      "name": "Sink and mirror",
+      "ageAtMoveIn": "10 years",
+      "rating": 4,
+      "noteIds": [],
+      "photoIds": []
+    },
+    {
+      "id": 17,
+      "room": "Bathroom",
+      "name": "Towel bar",
+      "ageAtMoveIn": "3 years",
+      "rating": 5,
+      "noteIds": [],
+      "photoIds": []
+    },
+    {
+      "id": 18,
+      "room": "Bathroom",
+      "name": "Exhaust fan",
+      "ageAtMoveIn": "10 years",
+      "rating": 3,
+      "noteIds": [
+        "import-18"
+      ],
+      "photoIds": []
+    },
+    {
+      "id": 19,
+      "room": "Bedroom",
+      "name": "Flooring, carpet",
+      "ageAtMoveIn": "9 years",
+      "rating": 3,
+      "noteIds": [
+        "import-19"
+      ],
+      "photoIds": [
+        "bedroom-carpet"
+      ]
+    },
+    {
+      "id": 20,
+      "room": "Bedroom",
+      "name": "Door",
+      "ageAtMoveIn": "9 years",
+      "rating": 4,
+      "noteIds": [],
+      "photoIds": [
+        "bedroom-door"
+      ]
+    },
+    {
+      "id": 21,
+      "room": "Bedroom",
+      "name": "Closet",
+      "ageAtMoveIn": "9 years",
+      "rating": 4,
+      "noteIds": [],
+      "photoIds": []
+    },
+    {
+      "id": 22,
+      "room": "Bedroom",
+      "name": "Walls",
+      "ageAtMoveIn": "Painted before move-in",
+      "rating": null,
+      "noteIds": [
+        "import-22"
+      ],
+      "photoIds": []
+    },
+    {
+      "id": 23,
+      "room": "Bedroom",
+      "name": "Window",
+      "ageAtMoveIn": "9 years",
+      "rating": 4,
+      "noteIds": [],
+      "photoIds": []
+    },
+    {
+      "id": 24,
+      "room": "Laundry closet",
+      "name": "Washer and dryer",
+      "ageAtMoveIn": "4 years",
+      "rating": 5,
+      "noteIds": [
+        "import-24"
+      ],
+      "photoIds": []
+    },
+    {
+      "id": 25,
+      "room": "Balcony",
+      "name": "Railing",
+      "ageAtMoveIn": "9 years",
+      "rating": 4,
+      "noteIds": [],
+      "photoIds": [
+        "balcony-railing"
+      ]
+    },
+    {
+      "id": 26,
+      "room": "Balcony",
+      "name": "Floor",
+      "ageAtMoveIn": "9 years",
+      "rating": 4,
+      "noteIds": [
+        "import-26"
+      ],
+      "photoIds": [
+        "balcony-floor"
+      ]
+    }
+  ]
+}

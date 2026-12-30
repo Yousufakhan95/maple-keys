@@ -1,0 +1,76 @@
+{
+  "notes": [
+    {
+      "id": "import-02",
+      "itemId": 2,
+      "source": "imported_record",
+      "content": "Fresh paint"
+    },
+    {
+      "id": "import-03",
+      "itemId": 3,
+      "source": "imported_record",
+      "content": "Tested, working"
+    },
+    {
+      "id": "import-04",
+      "itemId": 4,
+      "source": "imported_record",
+      "content": "New last year, no marks"
+    },
+    {
+      "id": "import-05",
+      "itemId": 5,
+      "source": "imported_record",
+      "content": "Fresh paint"
+    },
+    {
+      "id": "import-08",
+      "itemId": 8,
+      "source": "imported_record",
+      "content": "Older, light scratches"
+    },
+    {
+      "id": "import-10",
+      "itemId": 10,
+      "source": "imported_record",
+      "content": "Clean and working"
+    },
+    {
+      "id": "import-12",
+      "itemId": 12,
+      "source": "imported_record",
+      "content": "Door sticks, loud"
+    },
+    {
+      "id": "import-18",
+      "itemId": 18,
+      "source": "imported_record",
+      "content": "Noisy"
+    },
+    {
+      "id": "import-19",
+      "itemId": 19,
+      "source": "imported_record",
+      "content": "Older carpet, some fading"
+    },
+    {
+      "id": "import-22",
+      "itemId": 22,
+      "source": "imported_record",
+      "content": "Not checked, boxes in the way"
+    },
+    {
+      "id": "import-24",
+      "itemId": 24,
+      "source": "imported_record",
+      "content": "Clean and working"
+    },
+    {
+      "id": "import-26",
+      "itemId": 26,
+      "source": "imported_record",
+      "content": "Small crack by the door"
+    }
+  ]
+}

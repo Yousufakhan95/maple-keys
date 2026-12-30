@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+import argparse
+import os
+import secrets
+import signal
+import subprocess
+import sys
+from contextlib import ExitStack
+from pathlib import Path
+
+root = Path(__file__).resolve().parent
+parser = argparse.ArgumentParser(
+    description="Start a disposable replay with AI suggestions"
+)
+parser.add_argument(
+    "scenario", nargs="?", choices=["full", "quick", "move-in"], default="full"
+)
+parser.add_argument(
+    "--gemini",
+    action="store_true",
+    help="Send replay narration and checklist to Google",
+)
+parser.add_argument(
+    "--lan",
+    action="store_true",
+    help="Expose the unauthenticated demo on a trusted LAN",
+)
+parser.add_argument(
+    "--listen",
+    action="store_true",
+    help="Run local Whisper while recording instead of pre-analyzing the imported clip",
+)
+parser.add_argument(
+    "--live",
+    action="store_true",
+    help="Run local dictation through the backend. Add --antigravity or --gemini for cloud assistance.",
+)
+parser.add_argument(
+    "--antigravity",
+    action="store_true",
+    help="Use the signed-in Antigravity CLI for guidance alongside local dictation",
+)
+parser.add_argument(
+    "--frames",
+    action="store_true",
+    help="Share camera images with the selected assistant during recording",
+)
+args = parser.parse_args()
+if args.antigravity:
+    if args.gemini:
+        parser.error("Choose Antigravity or Gemini Live")
+    args.live = True
+if args.live:
+    args.listen = True
+if args.frames and not (args.antigravity or (args.gemini and args.listen)):
+    parser.error("--frames requires --antigravity or --gemini with --listen or --live")
+if args.listen and args.gemini and args.lan and not args.live:
+    parser.error("For phone access use --live --lan. Turn-based Gemini is local only.")
+command = [root.parent / "replay", args.scenario]
+if not args.lan:
+    command.append("--local")
+env = {
+    k: v for k, v in os.environ.items() if k not in ("GEMINI_API_KEY", "GOOGLE_API_KEY")
+}
+with ExitStack() as processes:
+
+    def start_worker(script, flags, environment):
+        worker = processes.enter_context(
+            subprocess.Popen(
+                [root / ".venv/bin/python", root / script, "--port", "0", *flags],
+                text=True,
+                stdout=subprocess.PIPE,
+                env=environment,
+            )
+        )
+        processes.callback(worker.terminate)
+        port = worker.stdout.readline().strip()
+        if not port.isdigit():
+            sys.exit(f"{script} failed to start")
+        return port
+
+    if args.live:
+        code = secrets.token_hex(6)
+        provider = (
+            "antigravity" if args.antigravity else "gemini" if args.gemini else "local"
+        )
+        notes = start_worker(
+            "listen.py", ["--transcript"] if args.antigravity else [], env
+        )
+        env.update(
+            PATRY_NOTES_PORT=notes,
+            PATRY_LIVE_CODE=code,
+            EXPO_PUBLIC_LIVE_PROVIDER=provider,
+            PATRY_STREAM_PORT="",
+            PATRY_WORKER_TOKEN="",
+        )
+        if provider != "local":
+            token = secrets.token_urlsafe(32)
+            stream = start_worker(
+                "stream.py",
+                ["--provider", provider, *(["--frames"] if args.frames else [])],
+                {**(os.environ if args.gemini else env), "PATRY_WORKER_TOKEN": token},
+            )
+            env.update(PATRY_STREAM_PORT=stream, PATRY_WORKER_TOKEN=token)
+        print(f"Live pairing code ({provider}):", code, flush=True)
+    elif args.listen:
+        flags = [flag for flag in ("gemini", "frames", "lan") if getattr(args, flag)]
+        port = start_worker(
+            "listen.py", ["--" + flag for flag in flags], None if args.gemini else env
+        )
+        env["EXPO_PUBLIC_NOTES_PORT"] = port
+        if args.gemini:
+            env["EXPO_PUBLIC_GEMINI_TURNS"] = "1"
+        print("Live notes ready on port", port, flush=True)
+    if args.listen:
+        env["EXPO_PUBLIC_GEMINI_FRAMES"] = "1" if args.frames else "0"
+        env["PATRY_SAMPLE_INPUT"] = "1"
+    demo = processes.enter_context(
+        subprocess.Popen(
+            command, stdout=subprocess.PIPE, text=True, env=env, start_new_session=True
+        )
+    )
+    try:
+        for line in demo.stdout:
+            print(line, end="", flush=True)
+            if "Agent session: " in line and not args.listen:
+                session = line.split("Agent session: ", 1)[1].strip()
+                analyze = [root / "analyze", session, "--publish"]
+                if args.gemini:
+                    analyze.append("--gemini")
+                if subprocess.run(analyze, check=False).returncode:
+                    sys.exit("Could not analyze the replay.")
+                print("Suggestions ready. Reopen the draft in Review.", flush=True)
+        sys.exit(demo.wait())
+    except KeyboardInterrupt:
+        pass
+    finally:
+        if demo.poll() is None:
+            os.killpg(demo.pid, signal.SIGTERM)
